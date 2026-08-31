@@ -1,3 +1,14 @@
+---
+title: JARVIS AI Assistant
+emoji: 🤖
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 4.44.0
+app_file: app.py
+pinned: false
+---
+
 # new-jarvis-
 
 A futuristic, voice-controlled, self-evolving AI assistant with modern React dashboard, dual-LLM auto-failover (Groq + Gemini), and proactive memory recall.
