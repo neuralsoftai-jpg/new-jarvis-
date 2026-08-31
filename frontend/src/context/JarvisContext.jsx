@@ -276,9 +276,18 @@ export function JarvisProvider({ children }) {
     }
   }, [stopAudio])
 
+  // Determine WebSocket URL (supports local dev and remote Vercel/Render deployments)
+  const getWsUrl = () => {
+    if (import.meta.env.VITE_WS_URL) {
+      return import.meta.env.VITE_WS_URL
+    }
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${wsProto}//${window.location.hostname}:8000/ws`
+  }
+
   // Connect WebSocket
   const { isConnected, sendMessage } = useWebSocket(
-    `ws://${window.location.hostname}:8000/ws`,
+    getWsUrl(),
     handleWSEvent
   )
 

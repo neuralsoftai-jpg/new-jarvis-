@@ -5,7 +5,9 @@ import { useState, useCallback } from 'react'
    Handles loading state, errors, and JSON parsing.
    ============================================================ */
 
-const API_BASE = '/api'
+const API_BASE = import.meta.env.VITE_API_URL 
+  ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` 
+  : '/api'
 
 export function useApi() {
   const [loading, setLoading] = useState(false)
@@ -16,7 +18,7 @@ export function useApi() {
     setError(null)
 
     try {
-      const url = `${API_BASE}${endpoint}`
+      const url = `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
       const config = {
         headers: {},
         ...options,
