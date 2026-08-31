@@ -1,0 +1,186 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   JARVIS Dashboard — Global Styles & Custom Utilities
+   ============================================================ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-jarvis-bg text-jarvis-text-primary font-rajdhani antialiased;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    min-height: 100vh;
+  }
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0a0e14;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1a2540;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2a3a5e;
+  }
+
+  ::selection {
+    background: #00e5ff33;
+    color: #00e5ff;
+  }
+}
+
+@layer components {
+  /* ---- Glowing Card ---- */
+  .card-glow {
+    @apply bg-jarvis-bg-card border border-jarvis-border rounded-xl transition-all duration-300;
+  }
+  .card-glow:hover {
+    @apply border-jarvis-cyan/30;
+    box-shadow: 0 0 20px #00e5ff15, 0 0 40px #00e5ff08;
+  }
+
+  /* ---- HUD Grid Background ---- */
+  .hud-grid {
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ---- Scan Line Overlay ---- */
+  .scan-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #00e5ff33, transparent);
+    animation: scanLine 8s linear infinite;
+    pointer-events: none;
+  }
+
+  /* ---- Neon Text ---- */
+  .text-neon {
+    text-shadow: 0 0 10px #00e5ff66, 0 0 20px #00e5ff33;
+  }
+
+  /* ---- Status Pulse Dots ---- */
+  .pulse-green {
+    box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7);
+    animation: statusPulse 2s infinite;
+  }
+  .pulse-red {
+    box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7);
+    animation: statusPulse 2s infinite;
+  }
+  .pulse-amber {
+    box-shadow: 0 0 0 0 rgba(255, 171, 0, 0.7);
+    animation: statusPulse 2s infinite;
+  }
+
+  /* ---- Input Glow ---- */
+  .input-glow {
+    @apply bg-jarvis-bg border border-jarvis-border rounded-lg px-4 py-2 text-jarvis-text-primary
+           font-rajdhani outline-none transition-all duration-200;
+  }
+  .input-glow:focus {
+    @apply border-jarvis-cyan/50;
+    box-shadow: 0 0 10px #00e5ff22;
+  }
+
+  /* ---- Button Variants ---- */
+  .btn-primary {
+    @apply bg-jarvis-cyan/20 border border-jarvis-cyan/40 text-jarvis-cyan rounded-lg px-4 py-2
+           font-rajdhani font-semibold transition-all duration-200 cursor-pointer;
+  }
+  .btn-primary:hover {
+    @apply bg-jarvis-cyan/30 border-jarvis-cyan/60;
+    box-shadow: 0 0 15px #00e5ff33;
+  }
+  .btn-primary:active {
+    @apply scale-95;
+  }
+
+  .btn-danger {
+    @apply bg-jarvis-red/15 border border-jarvis-red/30 text-jarvis-red rounded-lg px-4 py-2
+           font-rajdhani font-semibold transition-all duration-200 cursor-pointer;
+  }
+  .btn-danger:hover {
+    @apply bg-jarvis-red/25 border-jarvis-red/50;
+    box-shadow: 0 0 15px #ff525233;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent border border-jarvis-border text-jarvis-text-secondary rounded-lg px-4 py-2
+           font-rajdhani font-semibold transition-all duration-200 cursor-pointer;
+  }
+  .btn-ghost:hover {
+    @apply border-jarvis-text-secondary/40 text-jarvis-text-primary bg-jarvis-bg-hover;
+  }
+}
+
+@layer utilities {
+  .text-gradient-cyan {
+    background: linear-gradient(135deg, #00e5ff, #2979ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+/* ---- Keyframes ---- */
+@keyframes statusPulse {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* Voice Visualizer Ring Animations */
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.08); opacity: 0.6; }
+}
+
+@keyframes ringRotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes barBounce {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes waveMove {
+  0% { transform: scaleY(0.4); }
+  25% { transform: scaleY(1); }
+  50% { transform: scaleY(0.6); }
+  75% { transform: scaleY(0.9); }
+  100% { transform: scaleY(0.4); }
+}

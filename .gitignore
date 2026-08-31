@@ -1,0 +1,45 @@
+# Environment variables (NEVER commit)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# Databases
+data/*.db
+
+# Whisper models (large files)
+models/
+
+# Piper TTS voices
+voices/
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs & test artifacts
+*.log
+.system_generated/
+test_memory_and_failover.py
+test_endpoints.py
+test_tts.py

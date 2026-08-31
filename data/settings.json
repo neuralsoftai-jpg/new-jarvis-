@@ -1,0 +1,10 @@
+{
+  "stt_language": "auto",
+  "tts_voice": "en-US-AriaNeural",
+  "tts_engine": "auto",
+  "wake_word_enabled": false,
+  "primary_llm": "groq",
+  "groq_model": "qwen/qwen3.8-27b",
+  "gemini_model": "gemini-2.5-flash",
+  "response_verbosity": "concise"
+}
