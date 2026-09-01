@@ -6,6 +6,17 @@ Mounts FastAPI REST & WebSocket endpoints onto Gradio on port 7860.
 import os
 import gradio as gr
 import uvicorn
+
+# Handle Hugging Face ZeroGPU runtime requirement if spaces is active
+try:
+    import spaces
+    @spaces.GPU(duration=5)
+    def _gpu_warmup():
+        return "ZeroGPU Initialized"
+    _gpu_warmup()
+except Exception:
+    pass
+
 from main import app as fastapi_app
 
 # Gradio Status Interface
