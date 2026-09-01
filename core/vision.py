@@ -29,8 +29,7 @@ class VisionAnalyzer:
         """
         self.api_key = api_key
         self.model = model
-        self._client = None
-
+        self._mode = None
         if api_key:
             self._init_client()
 
@@ -39,11 +38,18 @@ class VisionAnalyzer:
         try:
             from google import genai
             self._client = genai.Client(api_key=self.api_key)
-            logger.info(f"Vision analyzer initialized (model: {self.model})")
-        except ImportError:
-            logger.error("google-genai package not installed. Run: pip install google-genai")
-        except Exception as e:
-            logger.error(f"Failed to initialize Gemini client for vision: {e}")
+            self._mode = "genai"
+            logger.info(f"Vision analyzer initialized via google-genai (model: {self.model})")
+        except Exception:
+            try:
+                import google.generativeai as genai_legacy
+                genai_legacy.configure(api_key=self.api_key)
+                self._client = genai_legacy.GenerativeModel(self.model)
+                self._mode = "generativeai"
+                logger.info(f"Vision analyzer initialized via google-generativeai (model: {self.model})")
+            except Exception as e:
+                self._mode = "rest"
+                logger.info(f"Vision analyzer initialized via HTTP REST API (model: {self.model})")
 
     async def analyze_image(
         self,
@@ -62,7 +68,7 @@ class VisionAnalyzer:
         Returns:
             Analysis text from Gemini, or error message
         """
-        if not self._client:
+        if not self.api_key and not self._client:
             return "Vision analysis is unavailable — Gemini API key not configured."
 
         if not image_bytes:
@@ -76,16 +82,34 @@ class VisionAnalyzer:
             )
 
         try:
-            from google.genai.types import Part
+            if self._mode == "genai":
+                from google.genai.types import Part
+                image_part = Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                response = self._client.models.generate_content(
+                    model=self.model,
+                    contents=[image_part, prompt],
+                )
+                result = response.text or "I couldn't analyze this image."
+            elif self._mode == "generativeai":
+                image_part = {"mime_type": mime_type, "data": image_bytes}
+                response = self._client.generate_content([prompt, image_part])
+                result = response.text or "I couldn't analyze this image."
+            else:
+                import base64, requests
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+                payload = {
+                    "contents": [{
+                        "parts": [
+                            {"text": prompt},
+                            {"inline_data": {"mime_type": mime_type, "data": base64.b64encode(image_bytes).decode("utf-8")}}
+                        ]
+                    }]
+                }
+                resp = requests.post(url, json=payload, timeout=20)
+                resp.raise_for_status()
+                data = resp.json()
+                result = data["candidates"][0]["content"]["parts"][0]["text"]
 
-            image_part = Part.from_bytes(data=image_bytes, mime_type=mime_type)
-
-            response = self._client.models.generate_content(
-                model=self.model,
-                contents=[image_part, prompt],
-            )
-
-            result = response.text or "I couldn't analyze this image."
             logger.info(f"Vision analysis complete: {result[:80]}...")
             return result
 

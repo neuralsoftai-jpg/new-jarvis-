@@ -88,15 +88,23 @@ class Brain:
                 logger.error(f"Failed to initialize Groq client: {e}")
 
         # Gemini
+        self._gemini_mode = None
         if self.gemini_api_key:
             try:
                 from google import genai
                 self._gemini_client = genai.Client(api_key=self.gemini_api_key)
-                logger.info(f"Gemini client initialized (model: {self.gemini_model})")
-            except ImportError:
-                logger.warning("google-genai package not installed")
-            except Exception as e:
-                logger.error(f"Failed to initialize Gemini client: {e}")
+                self._gemini_mode = "genai"
+                logger.info(f"Gemini client initialized via google-genai (model: {self.gemini_model})")
+            except Exception:
+                try:
+                    import google.generativeai as genai_legacy
+                    genai_legacy.configure(api_key=self.gemini_api_key)
+                    self._gemini_client = genai_legacy.GenerativeModel(self.gemini_model)
+                    self._gemini_mode = "generativeai"
+                    logger.info(f"Gemini client initialized via google-generativeai (model: {self.gemini_model})")
+                except Exception as e:
+                    self._gemini_mode = "rest"
+                    logger.info(f"Gemini initialized via HTTP REST API (model: {self.gemini_model})")
 
     def load_history_from_db(self, db_manager):
         """Preload conversation history from SQLite database to preserve context."""
@@ -267,29 +275,43 @@ class Brain:
         """Call Gemini API for multimodal (image + text) generation."""
         start = time.time()
         try:
-            from google.genai.types import Part
-
-            image_part = Part.from_bytes(data=image, mime_type=image_mime_type)
-
-            contents = []
-            if self.system_prompt:
-                contents.append(f"[System]: {self.system_prompt}\n\n")
-            contents.append(image_part)
-            contents.append(prompt)
-
-            response = self._gemini_client.models.generate_content(
-                model=self.gemini_model,
-                contents=contents,
-            )
+            text = ""
+            if self._gemini_mode == "genai":
+                from google.genai.types import Part
+                image_part = Part.from_bytes(data=image, mime_type=image_mime_type)
+                contents = []
+                if self.system_prompt:
+                    contents.append(f"[System]: {self.system_prompt}\n\n")
+                contents.append(image_part)
+                contents.append(prompt)
+                response = self._gemini_client.models.generate_content(
+                    model=self.gemini_model, contents=contents
+                )
+                text = response.text or ""
+            elif self._gemini_mode == "generativeai":
+                image_part = {"mime_type": image_mime_type, "data": image}
+                prompt_text = f"[System]: {self.system_prompt}\n\n{prompt}" if self.system_prompt else prompt
+                response = self._gemini_client.generate_content([prompt_text, image_part])
+                text = response.text or ""
+            else:
+                import base64, requests
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent?key={self.gemini_api_key}"
+                prompt_text = f"[System]: {self.system_prompt}\n\n{prompt}" if self.system_prompt else prompt
+                payload = {
+                    "contents": [{
+                        "parts": [
+                            {"text": prompt_text},
+                            {"inline_data": {"mime_type": image_mime_type, "data": base64.b64encode(image).decode("utf-8")}}
+                        ]
+                    }]
+                }
+                resp = requests.post(url, json=payload, timeout=20)
+                resp.raise_for_status()
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
 
             latency = (time.time() - start) * 1000
-            text = response.text or ""
-
-            return LLMResponse(
-                text=text,
-                provider="gemini",
-                latency_ms=latency,
-            )
+            return LLMResponse(text=text, provider="gemini", latency_ms=latency)
 
         except Exception as e:
             latency = (time.time() - start) * 1000
@@ -300,34 +322,39 @@ class Brain:
         """Call Gemini API for text-only generation with fallback support."""
         start = time.time()
         try:
-            contents = []
+            prompt_text = ""
             if self.system_prompt:
-                contents.append(f"[System]: {self.system_prompt}\n\n")
+                prompt_text += f"[System]: {self.system_prompt}\n\n"
 
-            # Add conversation history
             if self.conversation_history:
                 for msg in self.conversation_history:
                     role_label = "User" if msg["role"] == "user" else "JARVIS"
-                    contents.append(f"[{role_label}]: {msg['content']}\n")
+                    prompt_text += f"[{role_label}]: {msg['content']}\n"
             elif prompt:
-                contents.append(prompt)
+                prompt_text += prompt
 
-            if not contents:
-                contents.append(prompt or "Hello")
+            if not prompt_text:
+                prompt_text = prompt or "Hello"
 
-            response = self._gemini_client.models.generate_content(
-                model=self.gemini_model,
-                contents=contents,
-            )
+            text = ""
+            if self._gemini_mode == "genai":
+                response = self._gemini_client.models.generate_content(
+                    model=self.gemini_model, contents=[prompt_text]
+                )
+                text = response.text or ""
+            elif self._gemini_mode == "generativeai":
+                response = self._gemini_client.generate_content(prompt_text)
+                text = response.text or ""
+            else:
+                import requests
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent?key={self.gemini_api_key}"
+                resp = requests.post(url, json={"contents": [{"parts": [{"text": prompt_text}]}]}, timeout=15)
+                resp.raise_for_status()
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
 
             latency = (time.time() - start) * 1000
-            text = response.text or ""
-
-            return LLMResponse(
-                text=text,
-                provider="gemini",
-                latency_ms=latency,
-            )
+            return LLMResponse(text=text, provider="gemini", latency_ms=latency)
 
         except Exception as e:
             latency = (time.time() - start) * 1000

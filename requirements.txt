@@ -5,13 +5,13 @@
 # --- Web Framework ---
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
-websockets>=12.0
+websockets>=10.4,<13.0
 python-multipart>=0.0.9
 gradio>=4.0.0
 
 # --- LLM Providers ---
 groq>=0.9.0
-google-genai>=1.0.0
+google-generativeai>=0.8.0
 
 # --- Speech-to-Text ---
 faster-whisper>=1.0.0
